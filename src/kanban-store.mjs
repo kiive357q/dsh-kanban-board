@@ -20,6 +20,10 @@ export function createCard(input, seq = 1) {
     ? String(input.priority).toUpperCase()
     : 'P1';
   const notes = String(input?.notes || '').trim().slice(0, 1000);
+  const due = /^\d{4}-\d{2}-\d{2}$/.test(String(input?.due || '').trim()) ? String(input.due).trim() : '';
+  const tags = Array.isArray(input?.tags)
+    ? [...new Set(input.tags.map((t) => String(t).trim().toLowerCase().slice(0, 24)).filter(Boolean))].slice(0, 8)
+    : [];
   const id = `KB-${seq}`;
   return {
     id,
@@ -27,6 +31,8 @@ export function createCard(input, seq = 1) {
     column,
     priority,
     notes,
+    due,
+    tags,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -49,7 +55,8 @@ export function exportBoardMarkdown(board) {
     if (!items.length) out.push('- *(empty)*');
     for (const c of items) {
       const box = col === 'done' ? '[x]' : '[ ]';
-      out.push(`- ${box} **${c.id}** (${c.priority}) ${c.title}${c.notes ? ` — ${c.notes}` : ''}`);
+      const meta = [c.due ? `due:${c.due}` : '', ...(c.tags || []).map((t) => `#${t}`)].filter(Boolean).join(' ');
+      out.push(`- ${box} **${c.id}** (${c.priority}) ${c.title}${meta ? ` [${meta}]` : ''}${c.notes ? ` — ${c.notes}` : ''}`);
     }
   }
   return out.join('\n');

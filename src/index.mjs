@@ -81,6 +81,8 @@ export async function apply(ctx) {
           const body = await readJsonBody(req);
           if (body.title !== undefined && String(body.title).trim()) card.title = String(body.title).trim().slice(0, 140);
           if (body.notes !== undefined) card.notes = String(body.notes).trim().slice(0, 1000);
+          if (body.due !== undefined) card.due = /^\d{4}-\d{2}-\d{2}$/.test(String(body.due).trim()) ? String(body.due).trim() : '';
+          if (Array.isArray(body.tags)) card.tags = [...new Set(body.tags.map((t) => String(t).trim().toLowerCase().slice(0, 24)).filter(Boolean))].slice(0, 8);
           if (COLUMNS.includes(body.column)) card.column = body.column;
           if (PRIORITIES.includes(String(body.priority || '').toUpperCase())) card.priority = String(body.priority).toUpperCase();
           card.updatedAt = new Date().toISOString();
@@ -98,6 +100,14 @@ export async function apply(ctx) {
           }
           await notifyAndSave();
           sendJson(res, 200, { ok: true, deleted: id, board });
+          return;
+        }
+        if (req.method === 'POST' && sub === '/clear-done') {
+          const before = board.cards.length;
+          board.cards = board.cards.filter((c) => c.column !== 'done');
+          const removed = before - board.cards.length;
+          await notifyAndSave();
+          sendJson(res, 200, { ok: true, removed, board });
           return;
         }
         if (req.method === 'POST' && sub === '/settings') {
@@ -161,5 +171,36 @@ export async function apply(ctx) {
         return { kind: 'success', text: `Moved ${card.id} -> ${col}: ${card.title}` };
       },
     }), 'kanban-board: /card-move');
+
+    cmdCtx.effect(() => commands.register({
+      name: 'card-done',
+      description: 'Mark a Kanban card as done immediately: /card-done <KB-1>',
+      input: '<id>',
+      handler: async (inv) => {
+        const id = String(inv?.rawInput ?? '').trim().toUpperCase();
+        if (!id) return { kind: 'error', text: 'Usage: /card-done <KB-1>' };
+        const card = board.cards.find((c) => c.id === id);
+        if (!card) return { kind: 'error', text: `Card not found: ${id}` };
+        card.column = 'done';
+        card.updatedAt = new Date().toISOString();
+        await notifyAndSave();
+        return { kind: 'success', text: `Completed ${card.id}: ${card.title}` };
+      },
+    }), 'kanban-board: /card-done');
+
+    cmdCtx.effect(() => commands.register({
+      name: 'card-del',
+      description: 'Delete a Kanban card: /card-del <KB-1>',
+      input: '<id>',
+      handler: async (inv) => {
+        const id = String(inv?.rawInput ?? '').trim().toUpperCase();
+        if (!id) return { kind: 'error', text: 'Usage: /card-del <KB-1>' };
+        const before = board.cards.length;
+        board.cards = board.cards.filter((c) => c.id !== id);
+        if (board.cards.length === before) return { kind: 'error', text: `Card not found: ${id}` };
+        await notifyAndSave();
+        return { kind: 'success', text: `Deleted ${id}.` };
+      },
+    }), 'kanban-board: /card-del');
   });
 }

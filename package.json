@@ -1,7 +1,7 @@
 {
   "name": "dsh-kanban-board",
-  "version": "0.1.0",
-  "description": "Agent-aware local Kanban & sprint board for DeepSeek Harness (Backlog/In Progress/Review/Done columns, compact active-task system prompt sync, Markdown export, /board, /card-add, /card-move).",
+  "version": "0.2.0",
+  "description": "Agent-aware local Kanban & sprint board for DeepSeek Harness (due dates, tags, priority search filter, Clear Done, system prompt sync, /board, /card-add, /card-move, /card-done, /card-del).",
   "type": "module",
   "main": "lib/index.js",
   "exports": {

@@ -39,6 +39,8 @@ function KanbanPanel({ onClose }) {
   const [activeCol, setActiveCol] = useState('in_progress');
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState('P1');
+  const [filterQ, setFilterQ] = useState('');
+  const [priFilter, setPriFilter] = useState('ALL');
   const [notice, setNotice] = useState('');
 
   const load = useCallback(async () => {
@@ -110,13 +112,31 @@ function KanbanPanel({ onClose }) {
     }
   };
 
-  const cardsInCol = (board.cards || []).filter((c) => c.column === activeCol);
+  const clearDone = async () => {
+    const r = await fetch('/kanban-api/clear-done', { method: 'POST' }).then((x) => x.json());
+    if (r.ok) {
+      setBoard(r.board);
+      setNotice(`Cleared ${r.removed} completed card(s).`);
+      load();
+    }
+  };
+
+  const cardsInCol = (board.cards || []).filter((c) => {
+    if (c.column !== activeCol) return false;
+    if (priFilter !== 'ALL' && c.priority !== priFilter) return false;
+    if (filterQ.trim()) {
+      const q = filterQ.trim().toLowerCase();
+      return `${c.id} ${c.title} ${(c.tags || []).join(' ')} ${c.notes || ''}`.toLowerCase().includes(q);
+    }
+    return true;
+  });
 
   return (
     <div className="kb-panel">
       <div className="kb-head">
         <strong>Kanban Board</strong>
         <div className="kb-row">
+          {activeCol === 'done' && <button type="button" onClick={clearDone}>Clear Done</button>}
           <button type="button" onClick={copyMd}>Copy MD</button>
           {onClose && <button type="button" onClick={onClose}>×</button>}
         </div>
@@ -147,6 +167,16 @@ function KanbanPanel({ onClose }) {
         <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={`Add task to ${activeCol}...`} />
         <button type="submit" className="kb-primary">Add</button>
       </form>
+
+      <div className="kb-add" style={{ marginTop: -2 }}>
+        <select value={priFilter} onChange={(e) => setPriFilter(e.target.value)}>
+          <option value="ALL">All Pri</option>
+          <option value="P0">P0</option>
+          <option value="P1">P1</option>
+          <option value="P2">P2</option>
+        </select>
+        <input value={filterQ} onChange={(e) => setFilterQ(e.target.value)} placeholder="Search cards..." />
+      </div>
 
       <div className="kb-list">
         {!cardsInCol.length && <p className="kb-muted">No cards in this column.</p>}

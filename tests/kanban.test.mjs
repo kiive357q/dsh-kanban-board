@@ -49,6 +49,21 @@ test('host plugin supports CRUD API, prompt sync toggle, and /board + /card-add 
     assert.equal(moveRes.kind, 'success');
     assert.ok(promptCtx.text().includes('Ship release notes'));
 
+    const doneRes = await cmds.get('card-done').handler({ rawInput: 'KB-1' });
+    assert.equal(doneRes.kind, 'success');
+    assert.equal(promptCtx.text(), '');
+
+    let clrSt, clrBody;
+    const reqClr = Readable.from([]);
+    reqClr.method = 'POST';
+    reqClr.url = '/kanban-api/clear-done';
+    await route.handler(reqClr, { writeHead: (c) => { clrSt = c; }, end: (v) => { clrBody = JSON.parse(v); } });
+    assert.equal(clrSt, 200);
+    assert.equal(clrBody.removed, 1);
+
+    await cmds.get('card-add').handler({ rawInput: 'P1 Follow up item' });
+    await cmds.get('card-move').handler({ rawInput: 'KB-2 in_progress' });
+
     const boardRes = await cmds.get('board').handler();
     assert.equal(boardRes.kind, 'success');
     assert.ok(boardRes.text.includes('## In Progress (1)'));
