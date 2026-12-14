@@ -1,0 +1,3 @@
+- insert:
+    - id: kanban-board
+      name: 'dsh-kanban-board'

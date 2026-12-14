@@ -1,0 +1,6 @@
+url: https://github.com/kiive357q/dsh-kanban-board
+name: kiive357q/dsh-kanban-board
+category: productivity
+description:
+  en: Agent-aware local 4-column Kanban sprint board with compact active-task prompt sync, Markdown export, and /board commands for DSH.
+  zh: 支持 Agent 上下文精简同步的本地四列敏捷看板插件，提供优先级标签、Markdown 导出与 /board、/card-add、/card-move 命令。
